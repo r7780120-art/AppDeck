@@ -175,7 +175,7 @@ final class AppStore: ObservableObject {
     func updateCacheStats() {
         let stats = IconCache.shared.cacheStats()
         let mb = Double(stats.totalBytes) / (1024.0 * 1024.0)
-        cacheInfoText = String(format: "已缓存 %d 个图标 (%.1f MB)", stats.fileCount, mb)
+        cacheInfoText = L("cache.stats", stats.fileCount, mb)
     }
 
     func rebuildIconCache() {
@@ -192,9 +192,9 @@ final class AppStore: ObservableObject {
 
     var recentApps: [AppItem] {
         _ = recentRefreshTick
-        let hiddenSet = Set(config.hiddenAppIDs)
+        let excludedSet = Set(config.hiddenAppIDs).union(config.stagedDeleteAppIDs)
         let visibleByID = Dictionary(
-            uniqueKeysWithValues: apps.filter { !hiddenSet.contains($0.id) }.map { ($0.id, $0) }
+            uniqueKeysWithValues: apps.filter { !excludedSet.contains($0.id) }.map { ($0.id, $0) }
         )
         var result: [AppItem] = []
         var seen = Set<String>()
@@ -271,12 +271,14 @@ final class AppStore: ObservableObject {
 
     private func scopeApps(for sel: SidebarSelection) -> [AppItem] {
         let hiddenSet = Set(config.hiddenAppIDs)
+        let stagedSet = Set(config.stagedDeleteAppIDs)
+        let excludedSet = hiddenSet.union(stagedSet)
         switch sel {
         case .all:
             let now = Date().timeIntervalSince1970
             let expiry: TimeInterval = 7 * 24 * 3600
             return apps
-                .filter { !hiddenSet.contains($0.id) }
+                .filter { !excludedSet.contains($0.id) }
                 .sorted { a, b in
                     let ta = config.newlyInstalledAt[a.id].flatMap { (now - $0) < expiry ? $0 : nil }
                     let tb = config.newlyInstalledAt[b.id].flatMap { (now - $0) < expiry ? $0 : nil }
@@ -297,15 +299,15 @@ final class AppStore: ObservableObject {
             for folder in config.folders where folder.isPinned {
                 pinnedSet.formUnion(folder.appIDs)
             }
-            return apps.filter { pinnedSet.contains($0.id) && !hiddenSet.contains($0.id) }
+            return apps.filter { pinnedSet.contains($0.id) && !excludedSet.contains($0.id) }
         case .uncategorized:
             let categorizedSet = Set(config.categories.flatMap { $0.appIDs })
-            return apps.filter { !categorizedSet.contains($0.id) && !hiddenSet.contains($0.id) }
+            return apps.filter { !categorizedSet.contains($0.id) && !excludedSet.contains($0.id) }
         case .category(let uuid):
             let ids = Set(config.categories.first(where: { $0.id == uuid })?.appIDs ?? [])
-            return apps.filter { ids.contains($0.id) && !hiddenSet.contains($0.id) }
+            return apps.filter { ids.contains($0.id) && !stagedSet.contains($0.id) }
         case .hidden:
-            return apps.filter { hiddenSet.contains($0.id) }
+            return apps.filter { hiddenSet.contains($0.id) && !stagedSet.contains($0.id) }
         }
     }
 
@@ -538,22 +540,24 @@ final class AppStore: ObservableObject {
 
     func count(for sel: SidebarSelection) -> Int {
         let hiddenSet = Set(config.hiddenAppIDs)
+        let stagedSet = Set(config.stagedDeleteAppIDs)
+        let excludedSet = hiddenSet.union(stagedSet)
         switch sel {
         case .all:
-            return apps.filter { !hiddenSet.contains($0.id) }.count
+            return apps.filter { !excludedSet.contains($0.id) }.count
         case .pinned:
             let pinnedSet = Set(config.pinnedAppIDs)
-            let pinnedApps = apps.filter { pinnedSet.contains($0.id) && !hiddenSet.contains($0.id) }.count
+            let pinnedApps = apps.filter { pinnedSet.contains($0.id) && !excludedSet.contains($0.id) }.count
             let pinnedFolders = config.folders.filter { $0.isPinned }.count
             return pinnedApps + pinnedFolders
         case .uncategorized:
             let categorizedSet = Set(config.categories.flatMap { $0.appIDs })
-            return apps.filter { !categorizedSet.contains($0.id) && !hiddenSet.contains($0.id) }.count
+            return apps.filter { !categorizedSet.contains($0.id) && !excludedSet.contains($0.id) }.count
         case .category(let uuid):
             let ids = Set(config.categories.first(where: { $0.id == uuid })?.appIDs ?? [])
-            return apps.filter { ids.contains($0.id) && !hiddenSet.contains($0.id) }.count
+            return apps.filter { ids.contains($0.id) && !stagedSet.contains($0.id) }.count
         case .hidden:
-            return apps.filter { hiddenSet.contains($0.id) }.count
+            return apps.filter { hiddenSet.contains($0.id) && !stagedSet.contains($0.id) }.count
         }
     }
 
@@ -681,6 +685,18 @@ final class AppStore: ObservableObject {
 
     // MARK: - Category Management
 
+    func displayName(for category: AppCategory) -> String {
+        switch category.name {
+        case "开发工具", "Developer": return L("category.default.dev")
+        case "效率办公", "Productivity": return L("category.default.prod")
+        case "影音娱乐", "Media": return L("category.default.media")
+        case "图形设计", "Design": return L("category.default.design")
+        case "社交网络", "Social": return L("category.default.social")
+        case "系统工具", "Utilities": return L("category.default.system")
+        default: return category.name
+        }
+    }
+
     func createCategory(name: String, symbolName: String = "folder.fill") {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -782,6 +798,150 @@ final class AppStore: ObservableObject {
 
     func revealInFinder(_ item: AppItem) {
         NSWorkspace.shared.activateFileViewerSelecting([item.url])
+    }
+
+    func canDelete(_ item: AppItem) -> Bool {
+        let stdURL = item.url.standardizedFileURL
+        let stdPath = stdURL.path
+        guard stdURL.pathExtension.lowercased() == "app", stdPath != "/" else {
+            return false
+        }
+        let protectedPrefixes = ["/System/", "/usr/", "/bin/", "/sbin/", "/Library/"]
+        if protectedPrefixes.contains(where: { stdPath.hasPrefix($0) }) {
+            return false
+        }
+        let selfPath = Bundle.main.bundleURL.standardizedFileURL.path
+        if stdPath == selfPath {
+            return false
+        }
+        return fm.fileExists(atPath: stdPath)
+    }
+
+    var stagedDeleteApps: [AppItem] {
+        let byID = Dictionary(uniqueKeysWithValues: apps.map { ($0.id, $0) })
+        return config.stagedDeleteAppIDs.compactMap { byID[$0] }
+    }
+
+    var stagedDeleteCount: Int {
+        stagedDeleteApps.count
+    }
+
+    func isStagedForDelete(_ appID: String) -> Bool {
+        config.stagedDeleteAppIDs.contains(appID)
+    }
+
+    func stageAppForDelete(_ item: AppItem) {
+        guard canDelete(item) else { return }
+        if !config.stagedDeleteAppIDs.contains(item.id) {
+            config.stagedDeleteAppIDs.append(item.id)
+            saveConfig()
+        }
+    }
+
+    func restoreAppFromTrash(_ appID: String) {
+        config.stagedDeleteAppIDs.removeAll { $0 == appID }
+        saveConfig()
+    }
+
+    func restoreAllFromTrash() {
+        guard !config.stagedDeleteAppIDs.isEmpty else { return }
+        config.stagedDeleteAppIDs.removeAll()
+        saveConfig()
+    }
+
+    func emptyAppDeckTrash(completion: @escaping (Int, [String], String?) -> Void) {
+        let targets = stagedDeleteApps.filter { canDelete($0) }
+        guard !targets.isEmpty else {
+            config.stagedDeleteAppIDs.removeAll()
+            saveConfig()
+            completion(0, [], nil)
+            return
+        }
+
+        let quotedPaths = targets.map { item in
+            "'" + item.url.standardizedFileURL.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        }
+        let shellCommand = "/bin/rm -rf -- " + quotedPaths.joined(separator: " ")
+        let appleScriptCommand = shellCommand
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let scriptSource = "do shell script \"\(appleScriptCommand)\" with administrator privileges"
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            process.arguments = ["-e", scriptSource]
+            let errorPipe = Pipe()
+            process.standardOutput = Pipe()
+            process.standardError = errorPipe
+
+            var launchError: String? = nil
+            do {
+                try process.run()
+                process.waitUntilExit()
+            } catch {
+                launchError = error.localizedDescription
+            }
+
+            let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+            let errorOutput = String(data: errorData, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+            let deletedItems = targets.filter { !self.fm.fileExists(atPath: $0.url.standardizedFileURL.path) }
+            let failedItems = targets.filter { self.fm.fileExists(atPath: $0.url.standardizedFileURL.path) }
+
+            DispatchQueue.main.async {
+                for item in deletedItems {
+                    self.removeDeletedAppFromState(item)
+                }
+                if !failedItems.isEmpty && (launchError != nil || process.terminationStatus != 0) {
+                    if errorOutput.contains("(-128)") {
+                        completion(deletedItems.count, failedItems.map(\.name), L("trash.error_cancelled"))
+                    } else {
+                        let msg = launchError ?? (errorOutput.isEmpty ? nil : errorOutput)
+                        completion(deletedItems.count, failedItems.map(\.name), msg ?? L("trash.error_partial_items"))
+                    }
+                } else {
+                    completion(deletedItems.count, failedItems.map(\.name), nil)
+                }
+            }
+        }
+    }
+
+    private func removeDeletedAppFromState(_ item: AppItem) {
+        let appID = item.id
+        let stdPath = item.url.standardizedFileURL.path
+        apps.removeAll { $0.id == appID }
+        lastUsedDates.removeValue(forKey: appID)
+        config.pinnedAppIDs.removeAll { $0 == appID }
+        config.hiddenAppIDs.removeAll { $0 == appID }
+        config.stagedDeleteAppIDs.removeAll { $0 == appID }
+        config.recentAppIDs.removeAll { $0 == appID }
+        config.knownAppIDs.removeAll { $0 == appID }
+        config.newlyInstalledAt.removeValue(forKey: appID)
+        config.customAppPaths.removeAll { $0 == stdPath }
+
+        for i in config.categories.indices {
+            config.categories[i].appIDs.removeAll { $0 == appID }
+        }
+        for i in config.folders.indices {
+            config.folders[i].appIDs.removeAll { $0 == appID }
+            if config.folders[i].coverAppID == appID {
+                config.folders[i].coverAppID = config.folders[i].appIDs.first
+            }
+            if config.folders[i].defaultAppID == appID {
+                config.folders[i].defaultAppID = nil
+            }
+        }
+        let remainingFolders = config.folders.filter { $0.appIDs.count >= 2 }
+        for removed in config.folders where removed.appIDs.count < 2 && removed.isPinned {
+            for remainingID in removed.appIDs where !config.pinnedAppIDs.contains(remainingID) {
+                config.pinnedAppIDs.append(remainingID)
+            }
+        }
+        config.folders = remainingFolders
+        saveConfig()
     }
 
     @discardableResult
@@ -1051,7 +1211,7 @@ final class AppStore: ObservableObject {
     }
 
     private func suggestedFolderName(for items: [AppItem]) -> String {
-        guard let first = items.first else { return "文件夹" }
+        guard let first = items.first else { return L("folder.default_name") }
         var prefix = first.name
         for item in items.dropFirst() {
             prefix = commonPrefix(prefix, item.name)
@@ -1061,7 +1221,7 @@ final class AppStore: ObservableObject {
         if cleaned.count >= 2 {
             return cleaned
         }
-        return "\(first.name) 等"
+        return L("folder.etc", first.name)
     }
 
     private func commonPrefix(_ a: String, _ b: String) -> String {
@@ -1120,12 +1280,12 @@ final class AppStore: ObservableObject {
         }
 
         config.categories = [
-            AppCategory(name: "开发工具", symbolName: "hammer.fill", appIDs: devIDs),
-            AppCategory(name: "效率办公", symbolName: "briefcase.fill", appIDs: prodIDs),
-            AppCategory(name: "影音娱乐", symbolName: "play.rectangle.fill", appIDs: mediaIDs),
-            AppCategory(name: "图形设计", symbolName: "paintbrush.fill", appIDs: designIDs),
-            AppCategory(name: "社交网络", symbolName: "bubble.left.and.bubble.right.fill", appIDs: socialIDs),
-            AppCategory(name: "系统工具", symbolName: "gearshape.2.fill", appIDs: sysIDs),
+            AppCategory(name: L("category.default.dev"), symbolName: "hammer.fill", appIDs: devIDs),
+            AppCategory(name: L("category.default.prod"), symbolName: "briefcase.fill", appIDs: prodIDs),
+            AppCategory(name: L("category.default.media"), symbolName: "play.rectangle.fill", appIDs: mediaIDs),
+            AppCategory(name: L("category.default.design"), symbolName: "paintbrush.fill", appIDs: designIDs),
+            AppCategory(name: L("category.default.social"), symbolName: "bubble.left.and.bubble.right.fill", appIDs: socialIDs),
+            AppCategory(name: L("category.default.system"), symbolName: "gearshape.2.fill", appIDs: sysIDs),
         ]
         config.initializedDefaults = true
         saveConfig()

@@ -85,6 +85,7 @@ struct AppDeckConfig: Codable {
     var recentAppIDs: [String]
     var knownAppIDs: [String]
     var newlyInstalledAt: [String: TimeInterval]
+    var stagedDeleteAppIDs: [String]
 
     static let empty = AppDeckConfig(
         categories: [],
@@ -100,7 +101,8 @@ struct AppDeckConfig: Codable {
         customAppPaths: [],
         recentAppIDs: [],
         knownAppIDs: [],
-        newlyInstalledAt: [:]
+        newlyInstalledAt: [:],
+        stagedDeleteAppIDs: []
     )
 
     init(
@@ -117,7 +119,8 @@ struct AppDeckConfig: Codable {
         customAppPaths: [String] = [],
         recentAppIDs: [String] = [],
         knownAppIDs: [String] = [],
-        newlyInstalledAt: [String: TimeInterval] = [:]
+        newlyInstalledAt: [String: TimeInterval] = [:],
+        stagedDeleteAppIDs: [String] = []
     ) {
         self.categories = categories
         self.folders = folders
@@ -133,6 +136,7 @@ struct AppDeckConfig: Codable {
         self.recentAppIDs = recentAppIDs
         self.knownAppIDs = knownAppIDs
         self.newlyInstalledAt = newlyInstalledAt
+        self.stagedDeleteAppIDs = stagedDeleteAppIDs
     }
 
     init(from decoder: Decoder) throws {
@@ -151,6 +155,7 @@ struct AppDeckConfig: Codable {
         recentAppIDs = try c.decodeIfPresent([String].self, forKey: .recentAppIDs) ?? []
         knownAppIDs = try c.decodeIfPresent([String].self, forKey: .knownAppIDs) ?? []
         newlyInstalledAt = try c.decodeIfPresent([String: TimeInterval].self, forKey: .newlyInstalledAt) ?? [:]
+        stagedDeleteAppIDs = try c.decodeIfPresent([String].self, forKey: .stagedDeleteAppIDs) ?? []
     }
 }
 

@@ -8,6 +8,9 @@ APP_DIR="$BUILD_DIR/AppDeck.app"
 
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 cp "$SRC_DIR/Info.plist" "$APP_DIR/Contents/Info.plist"
+for lproj in "$SRC_DIR"/*.lproj; do
+  [[ -d "$lproj" ]] && cp -R "$lproj" "$APP_DIR/Contents/Resources/"
+done
 
 swiftc -O -parse-as-library \
   -target arm64-apple-macosx13.0 \

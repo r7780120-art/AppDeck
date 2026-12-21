@@ -1,0 +1,102 @@
+/* AppDeck English Localization (Default Fallback) */
+
+"menu.quit" = "Quit AppDeck";
+
+"cache.stats" = "Cached %d icons (%.1f MB)";
+"cache.title" = "Icon Cache";
+"cache.rescan" = "Rescan Apps";
+"cache.rebuild" = "Clear & Rebuild Icon Cache";
+
+"category.default.dev" = "Developer";
+"category.default.prod" = "Productivity";
+"category.default.media" = "Media";
+"category.default.design" = "Design";
+"category.default.social" = "Social";
+"category.default.system" = "Utilities";
+"category.new" = "New Category";
+"category.rename" = "Rename Category";
+"category.delete" = "Delete Category";
+"category.move_to" = "Move to Category";
+"category.add_to" = "Add to Category (Multi-tag)";
+"category.remove_from_current" = "Remove from Current Category";
+
+"folder.default_name" = "Folder";
+"folder.etc" = "%@ & more";
+"folder.open" = "Open Folder";
+"folder.rename" = "Rename Folder";
+"folder.dissolve" = "Dissolve Folder";
+"folder.dissolve_all" = "Dissolve All Folders";
+"folder.set_default" = "Set as Default App";
+"folder.default_menu" = "Default App";
+"folder.clear_default" = "Clear Default (Expand on Click)";
+"folder.set_cover" = "Set as Folder Cover Icon";
+"folder.remove_app" = "Remove from Folder";
+"folder.help_default" = "Click to open “%@” (right-click to expand)";
+"folder.help_expand" = "Click to expand folder";
+
+"tab.pinned" = "Pinned";
+"tab.all" = "All";
+"tab.uncategorized" = "Other";
+
+"search.placeholder" = "Search apps";
+"search.placeholder_enter" = "⏎ Open";
+"search.remove_token" = "Remove “%@”";
+
+"app.open" = "Open";
+"app.pin" = "Pin to Pinned";
+"app.unpin" = "Unpin";
+"app.reveal_finder" = "Reveal in Finder";
+"app.hide" = "Hide App";
+"app.unhide" = "Unhide App";
+"app.hidden_count" = "Hidden Apps (%d)";
+
+"batch.pin" = "Batch Pin";
+"batch.done" = "Done (%d)";
+"batch.help_enter" = "Enter batch pin mode";
+"batch.help_exit" = "Exit batch pin mode";
+
+"more.help" = "More options & icon cache";
+"more.merge_name" = "Smart Merge by Name";
+"more.merge_icon" = "Smart Merge by Icon";
+"more.icon_size" = "Icon Size";
+"more.size.compact" = "Compact";
+"more.size.standard" = "Standard";
+"more.size.large" = "Large";
+
+"action.create" = "Create";
+"action.save" = "Save";
+"action.cancel" = "Cancel";
+"action.rename" = "Rename";
+"action.dissolve" = "Dissolve";
+"action.restore" = "Restore";
+"action.restore_all" = "Restore All";
+"action.back" = "Back";
+"action.ok" = "OK";
+
+"editor.name_placeholder" = "Name";
+"editor.choose_icon" = "Choose Icon";
+
+"drop.hint" = "Release to add apps to AppDeck";
+"quit.hold_hud" = "Keep holding ⌘Q to quit AppDeck";
+
+"trash.move_help" = "Move to AppDeck Trash";
+"trash.button_help_count" = "AppDeck Trash (%d queued)";
+"trash.button_help_empty" = "AppDeck Trash (empty)";
+"trash.title" = "AppDeck Trash";
+"trash.subtitle" = "Apps here are staged inside AppDeck and haven’t been deleted yet. Emptying asks for your administrator password once and permanently deletes all of them.";
+"trash.empty_state" = "Trash is empty";
+"trash.empty_button" = "Empty Trash";
+"trash.empty_button_count" = "Empty Trash (%d)";
+"trash.confirm_title" = "Empty AppDeck Trash?";
+"trash.confirm_action" = "Permanently Delete All";
+"trash.confirm_message" = "This will permanently delete %d apps in one step (single administrator password prompt, bypasses macOS Trash, cannot be undone).";
+"trash.error_title" = "Unable to Delete Apps";
+"trash.error_fallback" = "Could not permanently delete.";
+"trash.error_cancelled" = "Cancelled emptying Trash.";
+"trash.error_partial_items" = "Some apps could not be permanently deleted.";
+"trash.error_partial_summary" = "Deleted %d apps, %d remaining:\n%@";
+
+"empty.pinned" = "No pinned apps yet. Right-click an app in All to pin it.";
+"empty.category" = "No apps in this category. Drag icons from All onto a category tab above.";
+"empty.search" = "No apps match “%@”";
+"empty.pinned_hint" = "No pinned apps yet. Middle-click or three-finger tap an icon in All to pin it.";

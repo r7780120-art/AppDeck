@@ -125,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let appMenu = NSMenu(title: "AppDeck")
         let quitItem = NSMenuItem(
-            title: "退出 AppDeck",
+            title: L("menu.quit"),
             action: #selector(handleMenuQuit),
             keyEquivalent: "q"
         )

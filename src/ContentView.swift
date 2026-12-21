@@ -377,6 +377,7 @@ struct AppGridCell: View {
     @ObservedObject var dragCoordinator: DragCoordinator
     var folderContextID: UUID? = nil
     var isBatchPinMode: Bool = false
+    var onRequestDelete: ((AppItem) -> Void)? = nil
 
     @StateObject private var hover = HoverState()
 
@@ -511,30 +512,59 @@ struct AppGridCell: View {
                     dragCoordinator.endDrag(store: store)
                 }
         )
+        .overlay(alignment: .topLeading) {
+            if dragCoordinator.isJiggleMode,
+               folderContextID == nil,
+               !isBatchPinMode,
+               !isBeingDragged,
+               store.canDelete(item) {
+                Button {
+                    onRequestDelete?(item)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(width: 20, height: 20)
+                        .background(
+                            Circle()
+                                .fill(Color.black.opacity(0.58))
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(Color.white.opacity(0.75), lineWidth: 0.9)
+                                )
+                        )
+                        .shadow(color: .black.opacity(0.28), radius: 3, y: 1)
+                }
+                .buttonStyle(.plain)
+                .help(L("trash.move_help"))
+                .offset(x: 6, y: -2)
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
+        }
         .contextMenu {
             Button {
                 store.launch(item)
             } label: {
-                Label("打开", systemImage: "arrow.up.forward.app")
+                Label(L("app.open"), systemImage: "arrow.up.forward.app")
             }
 
             if let fid = folderContextID {
                 Button {
                     store.setFolderDefaultApp(folderID: fid, appID: item.id)
                 } label: {
-                    Label("设为默认打开软件", systemImage: "bolt.circle")
+                    Label(L("folder.set_default"), systemImage: "bolt.circle")
                 }
 
                 Button {
                     store.setFolderCover(folderID: fid, appID: item.id)
                 } label: {
-                    Label("设为文件夹封面图标", systemImage: "photo")
+                    Label(L("folder.set_cover"), systemImage: "photo")
                 }
 
                 Button {
                     store.removeApp(item.id, fromFolder: fid)
                 } label: {
-                    Label("从文件夹移出", systemImage: "folder.badge.minus")
+                    Label(L("folder.remove_app"), systemImage: "folder.badge.minus")
                 }
 
                 Divider()
@@ -544,27 +574,27 @@ struct AppGridCell: View {
                 store.togglePin(item.id)
             } label: {
                 Label(
-                    store.isPinned(item.id) ? "取消常用置顶" : "设为常用置顶",
+                    store.isPinned(item.id) ? L("app.unpin") : L("app.pin"),
                     systemImage: store.isPinned(item.id) ? "star.slash" : "star"
                 )
             }
 
-            Menu("移动到分类") {
+            Menu(L("category.move_to")) {
                 ForEach(store.config.categories) { category in
                     Button {
                         store.assignApp(item.id, to: category.id, exclusive: true)
                     } label: {
-                        Label(category.name, systemImage: category.symbolName)
+                        Label(store.displayName(for: category), systemImage: category.symbolName)
                     }
                 }
             }
 
-            Menu("添加到分类（多标签）") {
+            Menu(L("category.add_to")) {
                 ForEach(store.config.categories) { category in
                     Button {
                         store.assignApp(item.id, to: category.id, exclusive: false)
                     } label: {
-                        Label(category.name, systemImage: category.symbolName)
+                        Label(store.displayName(for: category), systemImage: category.symbolName)
                     }
                 }
             }
@@ -573,7 +603,7 @@ struct AppGridCell: View {
                 Button {
                     store.removeApp(item.id, from: currentCatID)
                 } label: {
-                    Label("从当前分类移除", systemImage: "folder.badge.minus")
+                    Label(L("category.remove_from_current"), systemImage: "folder.badge.minus")
                 }
             }
 
@@ -582,14 +612,14 @@ struct AppGridCell: View {
             Button {
                 store.revealInFinder(item)
             } label: {
-                Label("在访达中显示", systemImage: "finder")
+                Label(L("app.reveal_finder"), systemImage: "finder")
             }
 
             Button {
                 store.toggleHide(item.id)
             } label: {
                 Label(
-                    store.isHidden(item.id) ? "取消隐藏" : "隐藏此应用",
+                    store.isHidden(item.id) ? L("app.unhide") : L("app.hide"),
                     systemImage: store.isHidden(item.id) ? "eye" : "eye.slash"
                 )
             }
@@ -719,7 +749,7 @@ struct FolderGridCell: View {
                 store.toggleFolderPin(folder.id)
             }
         }
-        .help(defaultMember != nil ? "单击打开「\(defaultMember!.name)」（右键可展开文件夹）" : "单击展开文件夹")
+        .help(defaultMember != nil ? L("folder.help_default", defaultMember!.name) : L("folder.help_expand"))
         .onHover { hovering in
             hover.isHovering = hovering
         }
@@ -741,19 +771,19 @@ struct FolderGridCell: View {
             Button {
                 onOpen()
             } label: {
-                Label("打开文件夹", systemImage: "folder")
+                Label(L("folder.open"), systemImage: "folder")
             }
 
             Button {
                 store.toggleFolderPin(folder.id)
             } label: {
                 Label(
-                    folder.isPinned ? "取消常用置顶" : "设为常用置顶",
+                    folder.isPinned ? L("app.unpin") : L("app.pin"),
                     systemImage: folder.isPinned ? "star.slash" : "star"
                 )
             }
 
-            Menu("设置默认打开软件") {
+            Menu(L("folder.default_menu")) {
                 ForEach(members) { member in
                     Button {
                         store.setFolderDefaultApp(folderID: folder.id, appID: member.id)
@@ -767,7 +797,7 @@ struct FolderGridCell: View {
                 }
                 if folder.defaultAppID != nil {
                     Divider()
-                    Button("取消默认打开（恢复单击展开）") {
+                    Button(L("folder.clear_default")) {
                         store.setFolderDefaultApp(folderID: folder.id, appID: nil)
                     }
                 }
@@ -776,7 +806,7 @@ struct FolderGridCell: View {
             Button {
                 onRename()
             } label: {
-                Label("重命名文件夹", systemImage: "pencil")
+                Label(L("folder.rename"), systemImage: "pencil")
             }
             Divider()
             Button(role: .destructive) {
@@ -784,7 +814,7 @@ struct FolderGridCell: View {
                     store.dissolveFolder(id: folder.id)
                 }
             } label: {
-                Label("解散文件夹", systemImage: "folder.badge.minus")
+                Label(L("folder.dissolve"), systemImage: "folder.badge.minus")
             }
         }
     }
@@ -901,10 +931,10 @@ struct CategoryPillTab: View {
         }
         .contextMenu {
             if let category {
-                Button("重命名") {
+                Button(L("action.rename")) {
                     onRename?()
                 }
-                Button("删除分类", role: .destructive) {
+                Button(L("category.delete"), role: .destructive) {
                     store.deleteCategory(id: category.id)
                 }
             }
@@ -1058,7 +1088,7 @@ struct ChromeMoreMenuButton: View {
         .onHover { hovering in
             state.isHovering = hovering
         }
-        .help("更多选项与图标缓存")
+        .help(L("more.help"))
     }
 
     private func triggerRippleAndToggleMenu() {
@@ -1161,7 +1191,7 @@ struct MoreMenuPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(store.cacheInfoText.isEmpty ? "图标缓存" : store.cacheInfoText)
+            Text(store.cacheInfoText.isEmpty ? L("cache.title") : store.cacheInfoText)
                 .font(.system(size: 11.5))
                 .foregroundColor(.secondary)
                 .padding(.horizontal, 10)
@@ -1171,7 +1201,7 @@ struct MoreMenuPopover: View {
                 .opacity(0.45)
                 .padding(.vertical, 3)
 
-            MoreMenuRowButton(title: "新建分类", systemImage: "folder.badge.plus") {
+            MoreMenuRowButton(title: L("category.new"), systemImage: "folder.badge.plus") {
                 closeMenu()
                 ui.newCategoryName = ""
                 ui.newCategorySymbol = "folder.fill"
@@ -1182,7 +1212,7 @@ struct MoreMenuPopover: View {
             ZStack {
                 if ui.isCmdPressed {
                     MoreMenuRowButton(
-                        title: "名称智能合并",
+                        title: L("more.merge_name"),
                         systemImage: "text.magnifyingglass",
                         isChecked: store.config.autoMergeByName,
                         trailingText: "Shift",
@@ -1198,7 +1228,7 @@ struct MoreMenuPopover: View {
                     ))
                 } else {
                     MoreMenuRowButton(
-                        title: "图标智能合并",
+                        title: L("more.merge_icon"),
                         systemImage: "square.stack.3d.up",
                         isChecked: store.config.autoMergeSameIcon,
                         trailingText: "⌘",
@@ -1218,7 +1248,7 @@ struct MoreMenuPopover: View {
             .animation(.spring(response: 0.24, dampingFraction: 0.80), value: ui.isCmdPressed)
 
             if !store.config.folders.isEmpty {
-                MoreMenuRowButton(title: "解散所有文件夹", systemImage: "folder.badge.minus") {
+                MoreMenuRowButton(title: L("folder.dissolve_all"), systemImage: "folder.badge.minus") {
                     closeMenu()
                     withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
                         store.dissolveAllFolders()
@@ -1227,7 +1257,7 @@ struct MoreMenuPopover: View {
             }
 
             MoreMenuRowButton(
-                title: "图标大小",
+                title: L("more.icon_size"),
                 systemImage: "square.grid.3x3",
                 trailingText: ui.showSizeOptionsInMenu ? "▾" : "▸"
             ) {
@@ -1238,7 +1268,7 @@ struct MoreMenuPopover: View {
 
             if ui.showSizeOptionsInMenu {
                 HStack(spacing: 4) {
-                    ForEach([("compact", "紧凑"), ("standard", "标准"), ("large", "大图标")], id: \.0) { key, label in
+                    ForEach([("compact", L("more.size.compact")), ("standard", L("more.size.standard")), ("large", L("more.size.large"))], id: \.0) { key, label in
                         let selected = store.config.gridDensity == key
                         Button {
                             store.setGridDensity(key)
@@ -1262,7 +1292,7 @@ struct MoreMenuPopover: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
-            MoreMenuRowButton(title: "已隐藏应用 (\(store.count(for: .hidden)))", systemImage: "eye.slash") {
+            MoreMenuRowButton(title: L("app.hidden_count", store.count(for: .hidden)), systemImage: "eye.slash") {
                 store.selection = .hidden
                 closeMenu()
             }
@@ -1271,12 +1301,12 @@ struct MoreMenuPopover: View {
                 .opacity(0.45)
                 .padding(.vertical, 3)
 
-            MoreMenuRowButton(title: "重新扫描应用", systemImage: "arrow.clockwise") {
+            MoreMenuRowButton(title: L("cache.rescan"), systemImage: "arrow.clockwise") {
                 store.refreshApps()
                 closeMenu()
             }
 
-            MoreMenuRowButton(title: "清除并重建图标缓存", systemImage: "trash") {
+            MoreMenuRowButton(title: L("cache.rebuild"), systemImage: "trash") {
                 store.rebuildIconCache()
                 ui.cacheVersion += 1
                 closeMenu()
@@ -1313,6 +1343,22 @@ final class ContentUIState: ObservableObject {
     @Published var isMoreMenuOpen = false
     @Published var isCmdPressed = false
     @Published var showSizeOptionsInMenu = false
+    @Published var showingTrashSheet = false
+    @Published var confirmEmptyTrash = false
+    @Published var isEmptyingTrash = false
+    @Published var trashErrorMessage: String? = nil
+    @Published var trashErrorItem: AppItem? = nil
+    @Published var flyingToTrashItems: [FlyingTrashItem] = []
+    @Published var trashPulse = false
+    var trashButtonCenter: CGPoint = .zero
+}
+
+struct FlyingTrashItem: Identifiable {
+    let id = UUID()
+    let app: AppItem
+    let start: CGPoint
+    let end: CGPoint
+    var arrived: Bool = false
 }
 
 final class PillsScrollState: ObservableObject {
@@ -1384,6 +1430,12 @@ struct ContentView: View {
                     RoundedRectangle(cornerRadius: 26, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
                 )
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if dragCoordinator.isJiggleMode {
+                        dragCoordinator.exitJiggleMode()
+                    }
+                }
 
             VStack(spacing: 0) {
                 topSearchRow
@@ -1408,6 +1460,12 @@ struct ContentView: View {
                let folder = store.config.folders.first(where: { $0.id == openID }) {
                 folderOverlay(folder: folder)
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
+            }
+
+            if ui.showingTrashSheet {
+                appDeckTrashOverlay
+                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                    .zIndex(96)
             }
 
             if ui.isMoreMenuOpen {
@@ -1454,7 +1512,7 @@ struct ContentView: View {
                             Image(systemName: "plus.app.fill")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundColor(.accentColor)
-                            Text("松开即可添加应用到 AppDeck")
+                            Text(L("drop.hint"))
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundColor(.primary)
                         }
@@ -1477,6 +1535,17 @@ struct ContentView: View {
                     .allowsHitTesting(false)
                     .zIndex(200)
             }
+
+            ForEach(ui.flyingToTrashItems) { flying in
+                AppIconView(item: flying.app, size: iconSize, cacheVersion: ui.cacheVersion)
+                    .scaleEffect(flying.arrived ? 0.16 : 1.0)
+                    .rotationEffect(.degrees(flying.arrived ? 22 : 0))
+                    .opacity(flying.arrived ? 0.15 : 1.0)
+                    .shadow(color: .black.opacity(flying.arrived ? 0.0 : 0.28), radius: 10, y: 4)
+                    .position(flying.arrived ? flying.end : flying.start)
+                    .allowsHitTesting(false)
+                    .zIndex(210)
+            }
         }
         .coordinateSpace(name: "AppDeckRoot")
         .onDrop(of: [UTType.fileURL], isTargeted: $ui.isFileDropTargeted) { providers in
@@ -1496,6 +1565,7 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .appDeckWillHide)) { _ in
             ui.openFolderID = nil
             ui.isBatchPinMode = false
+            ui.showingTrashSheet = false
             ui.isMoreMenuOpen = false
             ui.isCmdPressed = false
             ui.isHoldingQuit = false
@@ -1547,8 +1617,8 @@ struct ContentView: View {
         }
         .sheet(isPresented: $ui.showingNewCategorySheet) {
             categoryEditorSheet(
-                title: "新建分类",
-                confirmTitle: "创建",
+                title: L("category.new"),
+                confirmTitle: L("action.create"),
                 name: $ui.newCategoryName,
                 symbol: $ui.newCategorySymbol,
                 showSymbolPicker: true
@@ -1562,8 +1632,8 @@ struct ContentView: View {
         }
         .sheet(item: $ui.renamingCategory) { cat in
             categoryEditorSheet(
-                title: "重命名分类",
-                confirmTitle: "保存",
+                title: L("category.rename"),
+                confirmTitle: L("action.save"),
                 name: $ui.renameText,
                 symbol: .constant(cat.symbolName),
                 showSymbolPicker: false
@@ -1576,8 +1646,8 @@ struct ContentView: View {
         }
         .sheet(item: $ui.renamingFolder) { folder in
             categoryEditorSheet(
-                title: "重命名文件夹",
-                confirmTitle: "保存",
+                title: L("folder.rename"),
+                confirmTitle: L("action.save"),
                 name: $ui.renameText,
                 symbol: .constant("folder.fill"),
                 showSymbolPicker: false
@@ -1587,6 +1657,49 @@ struct ContentView: View {
             } onCancel: {
                 ui.renamingFolder = nil
             }
+        }
+        .alert(
+            L("trash.confirm_title"),
+            isPresented: $ui.confirmEmptyTrash
+        ) {
+            Button(L("trash.confirm_action"), role: .destructive) {
+                ui.isEmptyingTrash = true
+                store.emptyAppDeckTrash { deletedCount, failedNames, errorMessage in
+                    ui.isEmptyingTrash = false
+                    if let errorMessage, !errorMessage.isEmpty {
+                        ui.trashErrorItem = nil
+                        ui.trashErrorMessage = deletedCount > 0
+                            ? L("trash.error_partial_summary", deletedCount, failedNames.count, errorMessage)
+                            : errorMessage
+                    } else if store.stagedDeleteCount == 0 {
+                        ui.showingTrashSheet = false
+                    }
+                }
+            }
+            Button(L("action.cancel"), role: .cancel) {}
+        } message: {
+            Text(L("trash.confirm_message", store.stagedDeleteCount))
+        }
+        .alert(
+            L("trash.error_title"),
+            isPresented: Binding(
+                get: { ui.trashErrorMessage != nil },
+                set: { if !$0 { ui.trashErrorMessage = nil; ui.trashErrorItem = nil } }
+            )
+        ) {
+            if let errItem = ui.trashErrorItem {
+                Button(L("app.reveal_finder")) {
+                    store.revealInFinder(errItem)
+                    ui.trashErrorMessage = nil
+                    ui.trashErrorItem = nil
+                }
+            }
+            Button(L("action.ok"), role: .cancel) {
+                ui.trashErrorMessage = nil
+                ui.trashErrorItem = nil
+            }
+        } message: {
+            Text(ui.trashErrorMessage ?? "")
         }
     }
 
@@ -1628,7 +1741,7 @@ struct ContentView: View {
                 Image(systemName: "power")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(.red)
-                Text("继续长按 ⌘Q 退出 AppDeck")
+                Text(L("quit.hold_hud"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundColor(.primary)
             }
@@ -1678,14 +1791,14 @@ struct ContentView: View {
 
                     Spacer()
 
-                    Button("重命名") {
+                    Button(L("action.rename")) {
                         ui.renameText = folder.name
                         ui.renamingFolder = folder
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
 
-                    Button("解散") {
+                    Button(L("action.dissolve")) {
                         withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
                             ui.openFolderID = nil
                             store.dissolveFolder(id: folder.id)
@@ -1755,7 +1868,7 @@ struct ContentView: View {
                                         .foregroundColor(.secondary)
                                 }
                                 .buttonStyle(.plain)
-                                .help("删除「\(token)」")
+                                .help(L("search.remove_token", token))
                             }
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
@@ -1793,8 +1906,8 @@ struct ContentView: View {
                 NativeSearchField(
                     text: $store.searchText,
                     placeholder: store.searchTokens.isEmpty
-                        ? "聚焦搜索"
-                        : "⏎ 打开",
+                        ? L("search.placeholder")
+                        : L("search.placeholder_enter"),
                     onSubmit: {
                         let trimmed = store.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
                         if !trimmed.isEmpty {
@@ -1811,6 +1924,10 @@ struct ContentView: View {
                     onCancel: {
                         if dragCoordinator.isJiggleMode {
                             dragCoordinator.exitJiggleMode()
+                        } else if ui.showingTrashSheet {
+                            withAnimation(.spring(response: 0.22, dampingFraction: 0.88)) {
+                                ui.showingTrashSheet = false
+                            }
                         } else if ui.isMoreMenuOpen {
                             withAnimation(.spring(response: 0.18, dampingFraction: 0.88)) {
                                 ui.isMoreMenuOpen = false
@@ -1845,21 +1962,6 @@ struct ContentView: View {
             }
             .frame(height: 24)
 
-            if dragCoordinator.isJiggleMode {
-                Button {
-                    dragCoordinator.exitJiggleMode()
-                } label: {
-                    Text("完成整理")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(Color.accentColor))
-                }
-                .buttonStyle(.plain)
-                .transition(.scale(scale: 0.85).combined(with: .opacity))
-            }
-
             if store.hasActiveSearch {
                 Button {
                     withAnimation(.easeOut(duration: 0.15)) {
@@ -1882,7 +1984,7 @@ struct ContentView: View {
                     HStack(spacing: 4) {
                         Image(systemName: ui.isBatchPinMode ? "checkmark" : "star.square.on.square")
                             .font(.system(size: 11.5, weight: .semibold))
-                        Text(ui.isBatchPinMode ? "完成 (\(store.count(for: .pinned)))" : "批量设常用")
+                        Text(ui.isBatchPinMode ? L("batch.done", store.count(for: .pinned)) : L("batch.pin"))
                             .font(.system(size: 12, weight: .medium))
                     }
                     .padding(.horizontal, 10)
@@ -1894,16 +1996,18 @@ struct ContentView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help(ui.isBatchPinMode ? "退出批量勾选模式" : "进入批量勾选常用软件模式")
+                .help(ui.isBatchPinMode ? L("batch.help_exit") : L("batch.help_enter"))
             }
 
             if store.selection == .hidden {
-                Button("返回") {
+                Button(L("action.back")) {
                     store.selection = .all
                 }
                 .font(.system(size: 12))
                 .buttonStyle(.link)
             }
+
+            trashButton
 
             moreMenu
         }
@@ -1959,6 +2063,207 @@ struct ContentView: View {
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
+    private func flyAppToTrash(_ item: AppItem) {
+        let startFrame = dragCoordinator.appFrames[item.id] ?? .zero
+        let start = startFrame == .zero
+            ? CGPoint(x: 420, y: 280)
+            : CGPoint(x: startFrame.midX, y: startFrame.midY)
+        let end = ui.trashButtonCenter == .zero
+            ? CGPoint(x: 1120, y: 30)
+            : ui.trashButtonCenter
+
+        let flying = FlyingTrashItem(app: item, start: start, end: end)
+        ui.flyingToTrashItems.append(flying)
+
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+            store.stageAppForDelete(item)
+        }
+
+        DispatchQueue.main.async {
+            withAnimation(.timingCurve(0.32, 0.04, 0.22, 1.0, duration: 0.42)) {
+                if let idx = ui.flyingToTrashItems.firstIndex(where: { $0.id == flying.id }) {
+                    ui.flyingToTrashItems[idx].arrived = true
+                }
+            }
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.36) {
+            withAnimation(.spring(response: 0.16, dampingFraction: 0.45)) {
+                ui.trashPulse = true
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                withAnimation(.spring(response: 0.22, dampingFraction: 0.72)) {
+                    ui.trashPulse = false
+                }
+            }
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.46) {
+            ui.flyingToTrashItems.removeAll { $0.id == flying.id }
+        }
+    }
+
+    private var trashButton: some View {
+        let count = store.stagedDeleteCount
+        return Button {
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
+                ui.showingTrashSheet.toggle()
+            }
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: count > 0 ? "trash.fill" : "trash")
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundColor(count > 0 ? .red : .primary.opacity(0.68))
+                    .frame(width: 28, height: 28)
+                    .background(
+                        Circle()
+                            .fill(count > 0 ? Color.red.opacity(0.14) : Color.primary.opacity(0.0))
+                    )
+
+                if count > 0 {
+                    Text("\(count)")
+                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 4)
+                        .frame(minWidth: 15, minHeight: 15)
+                        .background(Capsule().fill(Color.red))
+                        .offset(x: 4, y: -3)
+                }
+            }
+            .scaleEffect(ui.trashPulse ? 1.28 : 1.0)
+        }
+        .buttonStyle(.plain)
+        .background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear {
+                        let f = geo.frame(in: .named("AppDeckRoot"))
+                        ui.trashButtonCenter = CGPoint(x: f.midX, y: f.midY)
+                    }
+                    .onChange(of: geo.frame(in: .named("AppDeckRoot"))) { f in
+                        ui.trashButtonCenter = CGPoint(x: f.midX, y: f.midY)
+                    }
+            }
+        )
+        .help(count > 0 ? L("trash.button_help_count", count) : L("trash.button_help_empty"))
+    }
+
+    private var appDeckTrashOverlay: some View {
+        let items = store.stagedDeleteApps
+        return ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.22, dampingFraction: 0.88)) {
+                        ui.showingTrashSheet = false
+                    }
+                }
+
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Image(systemName: "trash.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(items.isEmpty ? .secondary : .red)
+                    Text(L("trash.title"))
+                        .font(.headline)
+                    Text("(\(items.count))")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                }
+
+                Text(L("trash.subtitle"))
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+
+                if items.isEmpty {
+                    VStack(spacing: 8) {
+                        Spacer()
+                        Image(systemName: "trash")
+                            .font(.system(size: 30))
+                            .foregroundColor(.secondary.opacity(0.45))
+                        Text(L("trash.empty_state"))
+                            .font(.system(size: 13))
+                            .foregroundColor(.secondary)
+                        Spacer()
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 160)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 6) {
+                            ForEach(items) { item in
+                                HStack(spacing: 10) {
+                                    AppIconView(item: item, size: 34, cacheVersion: ui.cacheVersion)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.name)
+                                            .font(.system(size: 13, weight: .medium))
+                                            .lineLimit(1)
+                                        Text(item.path)
+                                            .font(.system(size: 11))
+                                            .foregroundColor(.secondary)
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                    }
+                                    Spacer()
+                                    Button(L("action.restore")) {
+                                        withAnimation(.spring(response: 0.22, dampingFraction: 0.82)) {
+                                            store.restoreAppFromTrash(item.id)
+                                        }
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .fill(Color.primary.opacity(0.05))
+                                )
+                            }
+                        }
+                    }
+                    .frame(minHeight: 160, maxHeight: 300)
+                }
+
+                HStack {
+                    if !items.isEmpty {
+                        Button(L("action.restore_all")) {
+                            withAnimation(.spring(response: 0.22, dampingFraction: 0.82)) {
+                                store.restoreAllFromTrash()
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    Spacer()
+                    if ui.isEmptyingTrash {
+                        ProgressView()
+                            .controlSize(.small)
+                            .padding(.trailing, 6)
+                    }
+                    Button(role: .destructive) {
+                        ui.confirmEmptyTrash = true
+                    } label: {
+                        Text(items.isEmpty ? L("trash.empty_button") : L("trash.empty_button_count", items.count))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                    .disabled(items.isEmpty || ui.isEmptyingTrash)
+                }
+            }
+            .padding(22)
+            .frame(width: 460)
+            .background(
+                VisualEffectBackground(material: .popover, blendingMode: .withinWindow)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.32), radius: 26, y: 10)
+            )
+        }
+    }
+
     private var moreMenu: some View {
         ChromeMoreMenuButton(ui: ui)
     }
@@ -1969,7 +2274,7 @@ struct ContentView: View {
             ZStack(alignment: .leading) {
                 HStack(spacing: 7) {
                     CategoryPillTab(
-                        title: "常用",
+                        title: L("tab.pinned"),
                         symbolName: "star.fill",
                         isSelected: store.selection == .pinned,
                         category: nil,
@@ -1979,7 +2284,7 @@ struct ContentView: View {
                     }
 
                     CategoryPillTab(
-                        title: "全部",
+                        title: L("tab.all"),
                         symbolName: "square.grid.2x2",
                         isSelected: store.selection == .all,
                         category: nil,
@@ -1990,7 +2295,7 @@ struct ContentView: View {
 
                     ForEach(store.config.categories) { category in
                         CategoryPillTab(
-                            title: category.name,
+                            title: store.displayName(for: category),
                             symbolName: category.symbolName,
                             isSelected: store.selection == .category(category.id),
                             category: category,
@@ -2000,14 +2305,14 @@ struct ContentView: View {
                                 store.selection = .category(category.id)
                             },
                             onRename: {
-                                ui.renameText = category.name
+                                ui.renameText = store.displayName(for: category)
                                 ui.renamingCategory = category
                             }
                         )
                     }
 
                     CategoryPillTab(
-                        title: "未分类",
+                        title: L("tab.uncategorized"),
                         symbolName: "tray",
                         isSelected: store.selection == .uncategorized,
                         category: nil,
@@ -2036,7 +2341,7 @@ struct ContentView: View {
                             )
                     }
                     .buttonStyle(DeepSeekPillButtonStyle(isSelected: false, isHovering: false, isDropTargeted: false))
-                    .help("新建分类")
+                    .help(L("category.new"))
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 6)
@@ -2116,12 +2421,18 @@ struct ContentView: View {
                     Image(systemName: "square.grid.2x2")
                         .font(.system(size: 34))
                         .foregroundColor(.secondary.opacity(0.45))
-                    Text(!store.hasActiveSearch ? (store.selection == .pinned ? "「常用」暂无应用，可在「全部」里右键软件选「设为常用置顶」" : "当前分类暂无应用，可从「全部」拖拽图标到上方分类标签") : "没有找到匹配「\(activeQueryLabel)」的应用")
+                    Text(!store.hasActiveSearch ? (store.selection == .pinned ? L("empty.pinned") : L("empty.category")) : L("empty.search", activeQueryLabel))
                         .font(.system(size: 12.5))
                         .foregroundColor(.secondary)
                     Spacer()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if dragCoordinator.isJiggleMode {
+                        dragCoordinator.exitJiggleMode()
+                    }
+                }
             } else {
                 ScrollView {
                     VStack(spacing: 10) {
@@ -2138,7 +2449,10 @@ struct ContentView: View {
                                             cacheVersion: ui.cacheVersion,
                                             store: store,
                                             dragCoordinator: dragCoordinator,
-                                            isBatchPinMode: ui.isBatchPinMode
+                                            isBatchPinMode: ui.isBatchPinMode,
+                                            onRequestDelete: { target in
+                                                flyAppToTrash(target)
+                                            }
                                         )
                                     }
                                 }
@@ -2162,7 +2476,10 @@ struct ContentView: View {
                                             cacheVersion: ui.cacheVersion,
                                             store: store,
                                             dragCoordinator: dragCoordinator,
-                                            isBatchPinMode: ui.isBatchPinMode
+                                            isBatchPinMode: ui.isBatchPinMode,
+                                            onRequestDelete: { target in
+                                                flyAppToTrash(target)
+                                            }
                                         )
                                         .transition(.asymmetric(
                                             insertion: .scale(scale: 0.72).combined(with: .opacity),
@@ -2197,7 +2514,7 @@ struct ContentView: View {
                             }
                             .animation(.spring(response: 0.34, dampingFraction: 0.76), value: entries.map(\.id))
                         } else if store.selection == .pinned {
-                            Text("「常用」暂无固定应用，可在「全部」里中键或三指轻点图标置顶")
+                            Text(L("empty.pinned_hint"))
                                 .font(.system(size: 12.5))
                                 .foregroundColor(.secondary)
                                 .padding(.top, 36)
@@ -2206,7 +2523,26 @@ struct ContentView: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 2)
                     .padding(.bottom, 14)
+                    .frame(maxWidth: .infinity, alignment: .top)
+                    .background(
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                if dragCoordinator.isJiggleMode {
+                                    dragCoordinator.exitJiggleMode()
+                                }
+                            }
+                    )
                 }
+                .background(
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if dragCoordinator.isJiggleMode {
+                                dragCoordinator.exitJiggleMode()
+                            }
+                        }
+                )
             }
         }
     }
@@ -2224,14 +2560,14 @@ struct ContentView: View {
             Text(title)
                 .font(.headline)
 
-            TextField("名称", text: name)
+            TextField(L("editor.name_placeholder"), text: name)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit {
                     onConfirm()
                 }
 
             if showSymbolPicker {
-                Text("选择图标")
+                Text(L("editor.choose_icon"))
                     .font(.caption)
                     .foregroundColor(.secondary)
 
@@ -2259,7 +2595,7 @@ struct ContentView: View {
 
             HStack {
                 Spacer()
-                Button("取消", action: onCancel)
+                Button(L("action.cancel"), action: onCancel)
                 Button(confirmTitle, action: onConfirm)
                     .keyboardShortcut(.defaultAction)
                     .disabled(name.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

@@ -1,0 +1,102 @@
+/* AppDeck Simplified Chinese Localization */
+
+"menu.quit" = "退出 AppDeck";
+
+"cache.stats" = "已缓存 %d 个图标 (%.1f MB)";
+"cache.title" = "图标缓存";
+"cache.rescan" = "重新扫描应用";
+"cache.rebuild" = "清除并重建图标缓存";
+
+"category.default.dev" = "开发工具";
+"category.default.prod" = "效率办公";
+"category.default.media" = "影音娱乐";
+"category.default.design" = "图形设计";
+"category.default.social" = "社交网络";
+"category.default.system" = "系统工具";
+"category.new" = "新建分类";
+"category.rename" = "重命名分类";
+"category.delete" = "删除分类";
+"category.move_to" = "移动到分类";
+"category.add_to" = "添加到分类（多标签）";
+"category.remove_from_current" = "从当前分类移除";
+
+"folder.default_name" = "文件夹";
+"folder.etc" = "%@ 等";
+"folder.open" = "打开文件夹";
+"folder.rename" = "重命名文件夹";
+"folder.dissolve" = "解散文件夹";
+"folder.dissolve_all" = "解散所有文件夹";
+"folder.set_default" = "设为默认打开软件";
+"folder.default_menu" = "设置默认打开软件";
+"folder.clear_default" = "取消默认打开（恢复单击展开）";
+"folder.set_cover" = "设为文件夹封面图标";
+"folder.remove_app" = "从文件夹移出";
+"folder.help_default" = "单击打开「%@」（右键可展开文件夹）";
+"folder.help_expand" = "单击展开文件夹";
+
+"tab.pinned" = "常用";
+"tab.all" = "全部";
+"tab.uncategorized" = "未分类";
+
+"search.placeholder" = "聚焦搜索";
+"search.placeholder_enter" = "⏎ 打开";
+"search.remove_token" = "删除「%@」";
+
+"app.open" = "打开";
+"app.pin" = "设为常用置顶";
+"app.unpin" = "取消常用置顶";
+"app.reveal_finder" = "在访达中显示";
+"app.hide" = "隐藏此应用";
+"app.unhide" = "取消隐藏";
+"app.hidden_count" = "已隐藏应用 (%d)";
+
+"batch.pin" = "批量设常用";
+"batch.done" = "完成 (%d)";
+"batch.help_enter" = "进入批量勾选常用软件模式";
+"batch.help_exit" = "退出批量勾选模式";
+
+"more.help" = "更多选项与图标缓存";
+"more.merge_name" = "名称智能合并";
+"more.merge_icon" = "图标智能合并";
+"more.icon_size" = "图标大小";
+"more.size.compact" = "紧凑";
+"more.size.standard" = "标准";
+"more.size.large" = "大图标";
+
+"action.create" = "创建";
+"action.save" = "保存";
+"action.cancel" = "取消";
+"action.rename" = "重命名";
+"action.dissolve" = "解散";
+"action.restore" = "还原";
+"action.restore_all" = "全部还原";
+"action.back" = "返回";
+"action.ok" = "好";
+
+"editor.name_placeholder" = "名称";
+"editor.choose_icon" = "选择图标";
+
+"drop.hint" = "松开即可添加应用到 AppDeck";
+"quit.hold_hud" = "继续长按 ⌘Q 退出 AppDeck";
+
+"trash.move_help" = "移入 AppDeck 垃圾桶";
+"trash.button_help_count" = "AppDeck 垃圾桶（%d 个待删除）";
+"trash.button_help_empty" = "AppDeck 垃圾桶（空）";
+"trash.title" = "AppDeck 垃圾桶";
+"trash.subtitle" = "这里的应用只是暂存在 AppDeck 内部，尚未从系统删除。点击「清空垃圾桶」后仅需输入一次管理员密码，即可一次性永久删除。";
+"trash.empty_state" = "垃圾桶是空的";
+"trash.empty_button" = "清空垃圾桶";
+"trash.empty_button_count" = "清空垃圾桶（%d）";
+"trash.confirm_title" = "清空 AppDeck 垃圾桶？";
+"trash.confirm_action" = "永久删除全部";
+"trash.confirm_message" = "将一次性永久删除垃圾桶里的 %d 个应用（仅需输入一次管理员密码，不经过系统废纸篓，无法还原）。";
+"trash.error_title" = "无法删除应用";
+"trash.error_fallback" = "无法永久删除。";
+"trash.error_cancelled" = "已取消清空垃圾桶。";
+"trash.error_partial_items" = "部分应用无法永久删除。";
+"trash.error_partial_summary" = "已删除 %d 个应用，仍有 %d 个未删除：\n%@";
+
+"empty.pinned" = "「常用」暂无应用，可在「全部」里右键软件选「设为常用置顶」";
+"empty.category" = "当前分类暂无应用，可从「全部」拖拽图标到上方分类标签";
+"empty.search" = "没有找到匹配「%@」的应用";
+"empty.pinned_hint" = "「常用」暂无固定应用，可在「全部」里中键或三指轻点图标置顶";
