@@ -1,0 +1,95 @@
+<div align="center">
+  <h1>AppDeck</h1>
+
+  <p><b>基于 SwiftUI 与 AppKit 的轻量 macOS 原生启动台。</b><br>
+  支持分类标签、仿 iOS 文件夹整理、智能合并、跨标签聚焦搜索与触控板手势。</p>
+
+  <p><a href="README.md">English</a> | <b>简体中文</b></p>
+  <p><a href="#-亮点">亮点</a> · <a href="#-快捷键与手势">快捷键与手势</a> · <a href="#-快速开始">快速开始</a> · <a href="#-配置说明">配置说明</a> · <a href="#-目录结构">目录结构</a></p>
+</div>
+
+---
+
+## ✨ 亮点
+
+- **纯 Swift，零第三方依赖**：仅依赖 SwiftUI、AppKit、UniformTypeIdentifiers、CryptoKit 与 CoreServices，一条 `./build.sh` 即可编译出独立 `.app` 包。
+- **分类标签与常用/最近视图**：在 **常用**、**全部**、自定义分类、**未分类** 和 **隐藏** 之间流畅切换；自动记录新安装应用并在 **全部** 标签中置顶展示 7 天。
+- **跨标签搜索、行内联想与胶囊组合**：输入关键词时会搜索所有非隐藏标签页，提供行内灰色联想补全与候选胶囊；第一次按回车生成筛选胶囊，第二次按回车直接启动首个匹配应用。
+- **仿 iOS 拖拽与文件夹管理**：长按应用进入抖动整理模式，拖动时图标跟随指针且原位不留残影；悬停至其他应用或文件夹可预览收纳效果，松手即可合并或归类。
+- **智能自动合并**：支持基于 `CGContext` 裁剪内容边界后的 **图标智能合并**，以及支持驼峰词边界的 **名称智能合并**（在右上角菜单中按住 `⌘` 切换显示）。
+- **触控板与 TrackballPad 手势**：支持双指/三指左右滑动切换标签页、三指轻点固定/取消固定光标下的应用或文件夹，并内置对 [TrackballPad](https://github.com/r7780120-art/TrackballPad) 分布式通知手势的桥接支持。
+- **长按 `⌘Q` 退出**：按住 `Command + Q` 约 0.85 秒才会退出，避免整理时误触关闭。
+
+## ⌨️ 快捷键与手势
+
+| 操作 | 按键 / 手势 | 效果 |
+|---|---|---|
+| **生成搜索胶囊 / 启动应用** | `Return`（回车） | 第一次将输入或首个联想结果转为胶囊；第二次直接打开首个匹配应用 |
+| **切换分类标签页** | 双指 / 三指左右滑动 | 切换到上一个或下一个标签（常用、全部、分类、未分类） |
+| **固定 / 取消固定** | 三指轻点 | 固定或取消固定指针下的应用或文件夹（兼容 TrackballPad 桥接） |
+| **显示名称智能合并** | 更多菜单中按住 `⌘` | 滑入切换层显示「名称智能合并」开关 |
+| **抖动整理模式** | 长按应用图标 | 拖动合并为文件夹、拖入已有文件夹或拖到分类标签归类 |
+| **退出 AppDeck** | 长按 `⌘Q`（0.85 秒） | 安全退出应用 |
+
+## 🚀 快速开始
+
+需要 **macOS 13.0 或更高版本**（Apple Silicon）以及 Xcode Command Line Tools（`xcode-select --install`）。
+
+```bash
+git clone https://github.com/r7780120-art/AppDeck.git
+cd AppDeck
+
+# 仅编译并本地签名到 build/AppDeck.app
+./build.sh
+
+# 编译、覆盖安装到 /Applications/AppDeck.app 并启动
+./build.sh --install
+```
+
+脚本会自动编译 `src/` 下全部 Swift 源码，复制 `src/Info.plist`，并进行本地签名（ad-hoc）与 `codesign --verify --deep --strict` 校验。
+
+## ⚙️ 配置说明
+
+用户配置文件路径：
+
+```text
+~/Library/Application Support/AppDeck/config.json
+```
+
+| 字段 | 默认值 | 说明 |
+|---|---|---|
+| `categories` | `[]` | 自定义分类标签（`id`、`name`、`symbolName`、`appIDs`） |
+| `folders` | `[]` | 手动与自动合并文件夹（`coverAppID`、`defaultAppID`、`isAutoMerged`、`autoMergeKind`、`isPinned`） |
+| `pinnedAppIDs` | `[]` | 固定到「常用」标签的应用 ID |
+| `hiddenAppIDs` | `[]` | 隐藏列表中的应用 ID |
+| `isFullScreen` | `false` | 是否全屏展示 |
+| `gridDensity` | `"standard"` | 网格密度：`"compact"`、`"standard"` 或 `"large"` |
+| `autoMergeSameIcon` | `true` | 自动合并视觉相同的图标 |
+| `autoMergeByName` | `false` | 自动合并同名/驼峰前缀系列应用 |
+| `customAppPaths` | `[]` | 手动拖入添加的额外应用路径 |
+| `recentAppIDs` | `[]` | 最近打开的应用 ID |
+| `knownAppIDs` / `newlyInstalledAt` | `[]` / `{}` | 记录新安装应用，使其在 **全部** 标签中排在最前 |
+
+## 📁 目录结构
+
+```text
+AppDeck/
+├── src/
+│   ├── AppDeckApp.swift            # 窗口生命周期、长按 ⌘Q、滑动与全局事件监听
+│   ├── AppScanner.swift            # 应用扫描（兼容 Apple Silicon 封装的 iOS/iPadOS 应用）
+│   ├── AppStore.swift              # 状态管理、筛选、搜索胶囊、文件夹、智能合并与持久化
+│   ├── ContentView.swift           # SwiftUI 界面、搜索栏、标签栏、拖拽抖动协调器与菜单
+│   ├── IconCache.swift             # 异步图标缓存与 CGContext 裁剪相似度比对
+│   ├── Info.plist                  # 应用包元信息（com.local.AppDeck）
+│   ├── Models.swift                # Codable 数据模型与配置结构
+│   ├── ThreeFingerTapManager.swift # 原生触控板三指轻点监听
+│   └── TrackballPadBridge.swift    # TrackballPad 分布式通知手势桥接
+├── build.sh                        # 编译、本地签名与可选 --install 安装脚本
+├── README.md                       # 英文文档（默认首页）
+└── README_CN.md                    # 简体中文文档
+```
+
+## 🔧 说明
+
+- **TrackballPad 联动**：`TrackballPadBridge.swift` 监听 `com.trackballpad.gesture` 分布式通知，将三指轻点映射为固定/取消固定、双指/三指左右滑映射为切换标签页，同时完整保留原生触控板逻辑。
+- **隐私说明**：所有配置和数据仅保存在本地 `~/Library/Application Support/AppDeck/config.json`，不包含任何统计上报或外部网络请求。
