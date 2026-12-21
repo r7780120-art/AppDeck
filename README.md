@@ -33,6 +33,20 @@
 
 ## 🚀 Quick Start
 
+### Download a prebuilt app
+
+Download the latest `AppDeck-vX.Y.Z-macOS-arm64.zip` from the **Releases** page on this repository, unzip it, and move `AppDeck.app` to `/Applications`. The prebuilt app requires **macOS 13.0 or later** on **Apple Silicon (`arm64`)** and is ad-hoc signed (not notarized).
+
+If macOS Gatekeeper warns that the app cannot be opened, run:
+
+```bash
+xattr -cr /Applications/AppDeck.app
+```
+
+or allow it in **System Settings › Privacy & Security**.
+
+### Build from source
+
 Requires **macOS 13.0 or later** (Apple Silicon) and Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash

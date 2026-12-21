@@ -33,6 +33,20 @@
 
 ## 🚀 快速开始
 
+### 下载预编译版本
+
+在本仓库的 **Releases** 页面下载最新的 `AppDeck-vX.Y.Z-macOS-arm64.zip`，解压后将 `AppDeck.app` 移到「应用程序」（`/Applications`）。预编译版本适用于 **Apple Silicon（`arm64`）** Mac（**macOS 13.0+**），采用本地签名（ad-hoc），未经过 Apple 公证。
+
+如果 macOS Gatekeeper 提示「无法验证开发者」或「已损坏」，可在终端执行：
+
+```bash
+xattr -cr /Applications/AppDeck.app
+```
+
+或者在 **系统设置 › 隐私与安全性** 中允许打开。
+
+### 从源码编译
+
 需要 **macOS 13.0 或更高版本**（Apple Silicon）以及 Xcode Command Line Tools（`xcode-select --install`）。
 
 ```bash
