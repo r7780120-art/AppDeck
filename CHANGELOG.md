@@ -11,6 +11,7 @@
 ### Changed
 - Clicking blank space in jiggle mode exits organizing mode; removed the top-bar Done button.
 - Built-in default category names saved in `config.json` dynamically translate when switching between English and Simplified Chinese without overriding custom renamed categories.
+- Updated bilingual `README.md` and `README_CN.md` with three UI screenshots (`docs/screenshots/`) and v1.1.0 feature documentation.
 
 ### Fixed
 - Replaced background-thread `NSAppleScript` calls with thread-safe `/usr/bin/osascript` subprocess execution.
@@ -36,6 +37,7 @@
 ### 变更
 - 抖动模式下支持点击任意空白处退出整理，移除顶部「完成整理」按钮。
 - `config.json` 中已保存的 6 个内置默认分类名支持随系统语言动态切换，且保留用户自定义重命名。
+- 更新中英双语 `README.md` 与 `README_CN.md`，新增 3 张界面预览截图（`docs/screenshots/`）并同步 v1.1.0 功能说明。
 
 ### 修复
 - 将后台线程调用的 `NSAppleScript` 替换为线程安全的 `/usr/bin/osascript` 子进程调用。
